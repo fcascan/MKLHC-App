@@ -68,9 +68,9 @@ class AdapterUnavailableException(val resolution: AdapterResolution.Unavailable)
  * Business logic: the radio opens exactly one adapter, and which one is the user's choice ([AdapterSelection],
  * persisted) resolved against the devices the platform reports ([resolveAdapter]). This repository keeps that answer
  * current for the screen ([overview]) and gives the radio a fresh one right before each bring-up
- * ([resolveForBringUp]). Implementations: [RadiodUsbAdapterRepository] (desktop, radiod's LIST_DEVICES),
- * [DemoUsbAdapterRepository] (a fixed list, for the demo session and for Android until its USB enumeration exists) and
- * [FakeUsbAdapterRepository] (tests).
+ * ([resolveForBringUp]). Implementations: [RadiodUsbAdapterRepository] (over a [UsbDeviceSource]: radiod's
+ * LIST_DEVICES on the desktop, Android's UsbManager on a phone), [DemoUsbAdapterRepository] (a fixed list, for the
+ * demo session and for Android until its USB enumeration exists) and [FakeUsbAdapterRepository] (tests).
  *
  * Contract: [resolveForBringUp] and [radioActive] are called by the radio's owner (`RadioKartRadioAp`) only. Every
  * [resolveForBringUp] that returns is followed by one [radioActive] call: the adapter once the radio is up, null when

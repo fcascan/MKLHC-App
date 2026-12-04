@@ -83,7 +83,7 @@ class RestartBackoff(
 }
 
 /**
- * Keeps the radiod helper process alive on desktop.
+ * Keeps the radiod helper process alive. Shared by the desktop and Android apps (both JVM targets).
  *
  * Business logic: [start] spawns radiod through [launcher]; when it exits unexpectedly the
  * supervisor waits an exponentially growing delay (0.5 s doubling to 8 s, see [RestartBackoff]) and
@@ -93,12 +93,12 @@ class RestartBackoff(
  * to [State.WaitingToRestart] is a radiod restart, on which the drive loop must go neutral and the
  * session back to `RadioStarting`.
  *
- * Wiring: the app listens on the socket (see [DesktopRadioLink.listen]) before [start], radiod
+ * Wiring: the app listens on the socket (on desktop, `DesktopRadioLink.listen`) before [start], radiod
  * connects to it, and radiod exits by itself on socket EOF.
  *
- * Integration status: this class and [ProcessRadiodLauncher] compile and the restart logic is unit
- * tested against a fake launcher, but nothing here has run against the real radiod binary (it does
- * not exist yet). The end-to-end path is verified in the hardware spike (Task 1.8).
+ * Verification: the restart logic is unit tested against a fake launcher; with the real radiod it
+ * runs in the desktop app on hardware (relaunches after an adapter unplug included). Android has not
+ * run it yet.
  */
 class RadiodSupervisor(
     private val config: RadiodConfig,
@@ -193,7 +193,7 @@ class RadiodSupervisor(
  * IPC LOG messages). [RadiodProcess.kill] asks the process to terminate, then forces it after
  * [killGraceMs].
  *
- * Integration status: not yet run against the real radiod binary; see [RadiodSupervisor].
+ * Verification: launches the real radiod in the desktop app on hardware; see [RadiodSupervisor].
  */
 class ProcessRadiodLauncher(
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
@@ -206,7 +206,7 @@ class ProcessRadiodLauncher(
             .redirectErrorStream(true)
             .start()
         Logger.withTag(TAG).i {
-            "launch(): radiod process started -> pid=${process.pid()} executable=${config.executable}"
+            "launch(): radiod process started -> process=$process executable=${config.executable}"
         }
         startOutputDrain(process)
         return object : RadiodProcess {

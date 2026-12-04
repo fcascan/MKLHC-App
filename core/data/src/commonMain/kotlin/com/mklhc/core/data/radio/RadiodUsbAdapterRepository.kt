@@ -7,10 +7,8 @@ import com.mklhc.core.domain.AdapterSelection
 import com.mklhc.core.domain.DetectedUsbDevice
 import com.mklhc.core.domain.UsbDeviceAccess
 import com.mklhc.core.domain.UsbId
-import com.mklhc.core.radio.RadioLink
 import com.mklhc.core.radio.UsbAccess
 import com.mklhc.core.radio.UsbDeviceEntry
-import com.mklhc.core.radio.requestDeviceList
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -27,66 +25,66 @@ import kotlinx.coroutines.sync.withLock
 import kotlin.coroutines.cancellation.CancellationException
 
 /*
- * The desktop's USB adapter repository: radiod's LIST_DEVICES, the persisted selection and the shared resolver.
+ * The USB adapter repository: the devices of a UsbDeviceSource, the persisted selection and the shared resolver.
  *
- * Original code. It only wires what already exists: RadioLink.requestDeviceList (core/radio), the PairingStore's
- * adapter selection (core/data/store) and resolveAdapter (core/domain).
+ * Original code. It only wires what already exists: a UsbDeviceSource (radiod's LIST_DEVICES on the desktop, Android's
+ * UsbManager on a phone), the PairingStore's adapter selection (core/data/store) and resolveAdapter (core/domain).
  */
 
 /**
- * The [UsbAdapterRepository] of the desktop: the devices come from radiod's LIST_DEVICES.
+ * The [UsbAdapterRepository] over any [UsbDeviceSource]: on the desktop the devices come from radiod's LIST_DEVICES, on
+ * Android from the UsbManager; the selection, the catalog and the resolution are the same on both.
  *
  * Business logic:
- * - When the list refreshes: as soon as radiod is connected ([radiodConnected] turns true), then every
- *   [scanIntervalMs] while it stays connected, so plugging the adapter in, or binding WinUSB to it, shows up by
- *   itself and a Start that waits for an adapter proceeds; and right before each bring-up ([resolveForBringUp]).
+ * - When the list refreshes: as soon as the source is available ([UsbDeviceSource.available] turns true, on the
+ *   desktop radiod being connected), then every [scanIntervalMs] while it stays available, so plugging the adapter in,
+ *   or binding WinUSB to it, shows up by itself and a Start that waits for an adapter proceeds; and right before each
+ *   bring-up ([resolveForBringUp]).
  * - No periodic scan runs from the moment [resolveForBringUp] hands an adapter out until the radio reports it down
  *   ([radioActive] with null): radiod is opening, or holds, that adapter, so a scan would only report it BUSY. The list
  *   keeps its last result meanwhile, and [AdapterOverview.inUse] names the adapter once the radio is up. A radiod that
  *   reconnects under a radio that is up is not scanned either: the radio's own bring-up redo scans it.
- * - When radiod goes away ([radiodConnected] turns false) the scan in flight is cancelled and the scans stop until it
- *   is back; [AdapterOverview.helperConnected] says so. Unless the radio holds an adapter, the devices are cleared
- *   (null; the selection and [AdapterOverview.inUse] are kept), so the screen never shows a list nobody is refreshing
- *   and can say that the radio helper is not running. While the radio holds an adapter the list stays, since the
- *   radio's redo scans the new radiod; it is cleared when the radio reports itself down while radiod is still away.
- * - A scan maps radiod's [UsbAccess] to [UsbDeviceAccess] and publishes the devices with the selection's resolution. A
- *   scan radiod does not answer within [scanTimeoutMs], or one that cannot be sent, keeps the previous devices and
- *   logs a warning. A list that differs from the previous one is logged at info, once; an unchanged one is not logged.
+ * - When the source goes away ([UsbDeviceSource.available] turns false, on the desktop radiod disconnecting) the scan
+ *   in flight is cancelled and the scans stop until it is back; [AdapterOverview.helperConnected] says so. Unless the
+ *   radio holds an adapter, the devices are cleared (null; the selection and [AdapterOverview.inUse] are kept), so the
+ *   screen never shows a list nobody is refreshing and can say that the radio helper is not running. While the radio
+ *   holds an adapter the list stays, since the radio's redo scans the source again; it is cleared when the radio
+ *   reports itself down while the source is still away.
+ * - A scan maps the source's [UsbAccess] to [UsbDeviceAccess] and publishes the devices with the selection's
+ *   resolution. A scan the source does not answer (null), or one that cannot be made (it throws), keeps the previous
+ *   devices and logs a warning (an error for a throw). A list that differs from the previous one is logged at info,
+ *   once; an unchanged one is not logged.
  * - The selection is loaded from the [store] (and followed when it changes there); [setSelection] persists it and
  *   resolves again at once against the devices already known, and [resolveForBringUp] reads it from the store, so a
  *   bring-up always uses the persisted choice.
  *
  * Threading: the scan loop and the selection watcher run in [scope] (give it the radio's single-threaded scope); the
  * public members are safe from any coroutine. One [Mutex] serializes the scans, and the periodic loop runs one scan
- * at a time (send, wait, then the interval), so at most one LIST_DEVICES is ever waiting for its answer: a radiod that
- * does not answer costs one request per [scanTimeoutMs] plus [scanIntervalMs], never a pile of them. Each request
- * carries its own id and [requestDeviceList] takes only the DEVICE_LIST that echoes it, so an answer that comes after
- * its scan timed out is ignored instead of being taken for the next scan's; the mutex is still needed so that the
- * periodic scan and a bring-up's scan do not race to publish, and so that the pause a bring-up sets is seen by a
- * periodic scan queued behind it. The lock is held for one scan at most ([scanTimeoutMs]). The overview is one
- * [MutableStateFlow], updated atomically.
+ * at a time (ask, wait, then the interval), so at most one scan is ever waiting for its answer: a source that does
+ * not answer (radiod, on the desktop) costs one request per its timeout plus [scanIntervalMs], never a pile of them.
+ * The mutex is needed so that the periodic scan and a bring-up's scan do not race to publish, and so that the pause a
+ * bring-up sets is seen by a periodic scan queued behind it. The lock is held for one scan at most (the source's own
+ * timeout). The overview is one [MutableStateFlow], updated atomically. A source that must keep a late answer from
+ * being taken for the next scan's does so itself: the radiod source tags each request with an id and takes only the
+ * DEVICE_LIST that echoes it.
  *
- * @param link the link to radiod.
+ * @param source where the devices come from, and whether it can be asked now.
  * @param store where the selection is persisted.
  * @param scope where the scan loop and the selection watcher run; they end with it.
- * @param radiodConnected whether radiod is connected (on desktop `DesktopRadioLink.connected`).
  * @param scanIntervalMs the time between two periodic scans.
- * @param scanTimeoutMs how long a scan waits for radiod's DEVICE_LIST.
  * @param log the logger; injectable so tests can assert what is logged.
  */
 class RadiodUsbAdapterRepository(
-    private val link: RadioLink,
+    private val source: UsbDeviceSource,
     private val store: PairingStore,
     private val scope: CoroutineScope,
-    private val radiodConnected: StateFlow<Boolean>,
     private val scanIntervalMs: Long = DEFAULT_SCAN_INTERVAL_MS,
-    private val scanTimeoutMs: Long = DEFAULT_SCAN_TIMEOUT_MS,
     private val log: Logger = Logger.withTag(TAG),
 ) : UsbAdapterRepository {
 
     private val state = MutableStateFlow(AdapterOverview.INITIAL)
 
-    /** Serializes the scans, so at most one LIST_DEVICES waits for its answer (see the class KDoc). */
+    /** Serializes the scans, so at most one scan waits for its answer (see the class KDoc). */
     private val scanLock = Mutex()
 
     // True from a resolveForBringUp() that handed an adapter out until radioActive(null): no periodic scan meanwhile.
@@ -139,13 +137,13 @@ class RadiodUsbAdapterRepository(
     }
 
     /**
-     * Follows radiod's connection and the radio's hold on the adapter: scans as soon as radiod is connected and then
-     * every [scanIntervalMs], while it stays connected and the radio does not hold the adapter; a change of either ends
-     * the current wait, and cancels the scan in flight, at once. Publishes [AdapterOverview.helperConnected], and
-     * clears the devices while radiod is away and the radio holds nothing.
+     * Follows the source's availability and the radio's hold on the adapter: scans as soon as the source is available
+     * and then every [scanIntervalMs], while it stays available and the radio does not hold the adapter; a change of
+     * either ends the current wait, and cancels the scan in flight, at once. Publishes
+     * [AdapterOverview.helperConnected], and clears the devices while the source is away and the radio holds nothing.
      */
     private suspend fun runPeriodicScans() {
-        combine(radiodConnected, radioHolding) { connected, holding -> connected to holding }
+        combine(source.available, radioHolding) { connected, holding -> connected to holding }
             .distinctUntilChanged()
             .collectLatest { (connected, holding) ->
                 publishHelperConnected(connected, clearDevices = !connected && !holding)
@@ -164,7 +162,9 @@ class RadiodUsbAdapterRepository(
             }
     }
 
-    /** Publishes whether radiod is [connected]; with [clearDevices], drops the device list nobody refreshes any more. */
+    /**
+     * Publishes whether the source is [connected]; with [clearDevices], drops the device list nobody refreshes any more.
+     */
     private fun publishHelperConnected(connected: Boolean, clearDevices: Boolean) {
         val before = state.value
         state.update {
@@ -176,20 +176,20 @@ class RadiodUsbAdapterRepository(
     }
 
     /**
-     * Asks radiod for its devices and publishes them; call with [scanLock] held. A scan radiod does not answer, or one
-     * that cannot be sent, keeps the previous devices and logs a warning; cancellation propagates.
+     * Asks the source for its devices and publishes them; call with [scanLock] held. A scan the source does not
+     * answer, or one that cannot be made, keeps the previous devices and logs it; cancellation propagates.
      */
     private suspend fun scanDevicesLocked(caller: String) {
         val entries = try {
-            link.requestDeviceList(scanTimeoutMs)
+            source.listDevices()
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (failure: Exception) {
-            log.w { "$caller: the device scan could not be sent, keeping the previous list -> message=${failure.message}" }
+            log.e(failure) { "$caller: the device scan could not be sent, keeping the previous list -> message=${failure.message}" }
             return
         }
         if (entries == null) {
-            log.w { "$caller: radiod did not answer the device scan, keeping the previous list -> timeoutMs=$scanTimeoutMs" }
+            log.w { "$caller: radiod did not answer the device scan, keeping the previous list -> timeoutMs=${source.scanTimeoutMs}" }
             return
         }
         val devices = entries.map { it.toDetectedUsbDevice() }
@@ -239,9 +239,6 @@ class RadiodUsbAdapterRepository(
     companion object {
         /** The time between two periodic scans by default. */
         const val DEFAULT_SCAN_INTERVAL_MS = 2_000L
-
-        /** How long a scan waits for radiod's DEVICE_LIST by default. */
-        const val DEFAULT_SCAN_TIMEOUT_MS = 3_000L
 
         private const val TAG = "RadiodUsbAdapterRepository"
     }

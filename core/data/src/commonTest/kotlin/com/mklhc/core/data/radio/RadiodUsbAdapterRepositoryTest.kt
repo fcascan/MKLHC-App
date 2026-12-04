@@ -98,7 +98,10 @@ class RadiodUsbAdapterRepositoryTest {
         advanceTimeBy(SCAN_INTERVAL_MS * 5)
         runCurrent()
         assertEquals(2, rig.scans(), "no scan while radiod is away")
-        assertTrue(rig.logs.entries.none { it.severity == Severity.Warn }, "a cancelled scan is no timeout: ${rig.logs.allText()}")
+        assertTrue(
+            rig.logs.entries.none { it.severity == Severity.Warn || it.severity == Severity.Error },
+            "a cancelled scan is neither a timeout nor a failure: ${rig.logs.allText()}",
+        )
 
         rig.radio.deviceListReply = listOf(T3U_ENTRY)
         rig.connect()
@@ -298,7 +301,7 @@ class RadiodUsbAdapterRepositoryTest {
         runCurrent()
 
         assertEquals(listOf(T3U_DEVICE, MOUSE_DEVICE), rig.repository.overview.value.devices)
-        assertTrue(rig.logs.entries.any { it.severity == Severity.Warn && "radiod is not connected" in it.message }, rig.logs.allText())
+        assertTrue(rig.logs.entries.any { it.severity == Severity.Error && "radiod is not connected" in it.message }, rig.logs.allText())
     }
 
     @Test
@@ -422,12 +425,10 @@ class RadiodUsbAdapterRepositoryTest {
         val logs = CapturingLogWriter()
         val store = InMemoryPairingStore(CryptoPrimitives(), adapterSelection = selection)
         val repository = RadiodUsbAdapterRepository(
-            link = radio,
+            source = RadiodUsbDeviceSource(radio, connection, SCAN_TIMEOUT_MS),
             store = store,
             scope = test.backgroundScope,
-            radiodConnected = connection,
             scanIntervalMs = SCAN_INTERVAL_MS,
-            scanTimeoutMs = SCAN_TIMEOUT_MS,
             log = capturingLogger(logs, "RadiodUsbAdapterRepository"),
         )
 

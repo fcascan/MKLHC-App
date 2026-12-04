@@ -22,7 +22,7 @@ import kotlin.test.Test
 /**
  * Tests for [RadiodSupervisor] restart logic (against a fake launcher and virtual time), for
  * [RestartBackoff] and [RadiodConfig], and one check that [ProcessRadiodLauncher] can start and
- * reap a real process. The real radiod binary is not involved (see Task 1.8).
+ * reap a real process. The real radiod binary is not involved; it runs in the app's hardware runs.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class RadiodSupervisorTest {

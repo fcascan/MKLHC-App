@@ -5,6 +5,7 @@ import com.mklhc.core.crypto.CryptoPrimitives
 import com.mklhc.core.data.radio.AdapterState
 import com.mklhc.core.data.radio.RadioKartRadioAp
 import com.mklhc.core.data.radio.RadiodUsbAdapterRepository
+import com.mklhc.core.data.radio.RadiodUsbDeviceSource
 import com.mklhc.core.data.radio.UsbAdapterRepository
 import com.mklhc.core.data.session.KartSession
 import com.mklhc.core.data.session.KartSessionRepository
@@ -130,10 +131,9 @@ class DesktopKartRuntime(
 
     /** The USB devices radiod sees, the user's choice among them and the adapter the radio opens; the screen binds it. */
     val adapters: UsbAdapterRepository = RadiodUsbAdapterRepository(
-        link = link,
+        source = RadiodUsbDeviceSource(link, link.connected),
         store = pairingStore,
         scope = scope,
-        radiodConnected = link.connected,
     )
 
     // READY while radiod is connected and an adapter resolves: the session waits in NoAdapter until one is usable, and
