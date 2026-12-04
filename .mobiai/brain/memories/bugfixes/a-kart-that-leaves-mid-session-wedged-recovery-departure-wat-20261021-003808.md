@@ -6,7 +6,7 @@
 - platform: kmp
 - area: session
 - date: 2026-10-21
-- verified: 2026-10-21
+- verified: 2026-12-04
 
 ### Problem
 With the real access point (commit d0494af), a kart that drops off the network mid-session was only noticed when TCP gave up (RTO about 6 s, keepalive about 14 s), or never while the orchestrator sat in `accept()` or a handshake await. Meanwhile the TCP endpoint kept one connection per local port and silently dropped a fresh SYN from the same peer address on a new source port, so a kart that reset without FIN/RST could not reconnect to 5201/5202 until the stale connection died, and might reset again. Code review also found: abort/close of a connection created by `open()` but never connected left its local port in the endpoint table forever (every later `open()` on that port threw "already in use", wedging recovery); `TcpListener.close()` left queued and half-open connections as orphans; and `runGameSession` never returns normally, so the recovery loop's `persistPaired = false` and backoff reset were dead code (the paired kart was saved again on every session and the backoff stuck at its cap).

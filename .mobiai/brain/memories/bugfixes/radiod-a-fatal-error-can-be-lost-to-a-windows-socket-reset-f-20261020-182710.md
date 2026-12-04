@@ -6,7 +6,7 @@
 - platform: kmp
 - area: radio
 - date: 2026-10-20
-- verified: 2026-10-20
+- verified: 2026-12-04
 
 ### Problem
 First end-to-end spike run against the real radiod on Windows (2026-10-20, adapter not yet bound to WinUSB): OPEN_DEVICE fails fatally, radiod writes ERROR (code 10, "not bound to WinUSB/libusb") and exits with code 3. On the first launch the app read "Connection reset" and never received the ERROR; the supervisor relaunched radiod and only the second attempt delivered it. Likely cause: the app sends OPEN_DEVICE and INIT back to back, radiod exits without reading INIT, and closing a socket with unread bytes is an abortive close (RST) on Windows, which can discard the ERROR already in flight.

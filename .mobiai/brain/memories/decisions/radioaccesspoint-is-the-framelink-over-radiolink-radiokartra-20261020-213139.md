@@ -6,7 +6,7 @@
 - platform: kmp
 - area: radio
 - date: 2026-10-20
-- verified: 2026-10-20
+- verified: 2026-12-04
 
 ### Decision
 The link layer the network stack runs on is `RadioAccessPoint` in :core:wifi-ap: it implements the netstack's `FrameLink` over `RadioLink` (802.11 management through ApStateMachine, CCMP data plane, LLC/SNAP, optional pcap capture), as the design's module rules ask (netstack defines FrameLink, wifi-ap implements it over core:radio). The production `KartRadioAp` is `RadioKartRadioAp` in :core:data, which turns PAIRING / GAME into an ApConfig and serves it on that access point. The spike's former glue class (SpikeRunner) was removed; the spike now runs RadioAccessPoint + NetstackNode.

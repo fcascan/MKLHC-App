@@ -6,7 +6,7 @@
 - platform: kmp
 - area: session
 - date: 2026-10-21
-- verified: 2026-10-21
+- verified: 2026-12-04
 
 ### Problem
 First full pairing from the desktop app on hardware (2026-10-21, commit 7c04f58, TP-Link Archer T3U, channel 6, fresh identity in %APPDATA%\MKLHC). Everything up to the handshake worked: auth/assoc, DHCP OFFER/ACK, ARP, TCP 5201 accepted, RCD pairing handshake complete (version 2). Right after the handshake the app opened TCP to the kart's pairing service (169.254.98.66:5106) and the kart answered the SYN with a RST: its service was not listening yet. `connectWithin` made one attempt, the `TcpResetException` was neither a programming error nor a session loss, so `orchestrate()` logged `fatal error -> connection reset by peer` and went to `Failed`. SetGroupInfo was never sent, so the kart kept its previous pairing. The node stopped but the pairing beacon stayed on air until the user pressed cancel, and the kart kept rejoining it (DHCP DISCOVERs unanswered, deauth reason 3) in the meantime.

@@ -6,7 +6,7 @@
 - platform: kmp
 - area: cockpit
 - date: 2026-10-23
-- verified: 2026-10-23
+- verified: 2026-12-04
 
 ### Decision
 Brake (`CockpitViewModel`): the brake button / Space cuts the throttle to zero at once, lights the brake light and overrides the throttle while held (a key held through it needs a new press). The brake is zero, not a negative throttle (a negative throttle brakes and then reverses). Releasing the throttle is zero at once; the app sends no ramp (rejected: see Reason). Radio after a replug (`RadioKartRadioAp`, B14): on a radiod reconnect the access point drops the station at once (`RadioAccessPoint.radioLost`); the re-bring-up then tries until the radio is up, pausing 2 s and waiting for the adapter repository to resolve an adapter after each failed try (no adapter, or a bring-up error); meanwhile `beacon()` keeps the request and serves it, with the same ApConfig, when the radio is back. `KartRadioAp.radioRestore` (NONE, WAITING_FOR_ADAPTER, BRINGING_UP) tells the session, which shows `Recovering("the radio adapter is unplugged, plug it back in")` or `Recovering("the radio is starting again, which takes up to a minute")` instead of Beaconing while it waits for the kart; its internal state is unchanged.

@@ -6,7 +6,7 @@
 - platform: kmp
 - area: radio
 - date: 2026-10-20
-- verified: 2026-10-20
+- verified: 2026-12-04
 
 ### Result (2026-10-20, Windows dev PC, T3U 2357:012d bound to WinUSB)
 PASS. Command: `./gradlew :app:runSpike --args="--vid 2357 --pid 012d --duration 150 --ready-timeout 120 --no-qr --verbose"`.
@@ -20,6 +20,7 @@ The PC's internal MT7922 saw the beacon on air in the first forced scan (WlanSca
 - Next: the kart GO/NO-GO (pairing, association with retry=0, decrypted DHCP DISCOVER).
 
 ### Files
-- app/src/desktopMain/kotlin/com/mklhc/app/spike/SpikeRunner.kt
+- app/src/desktopMain/kotlin/com/mklhc/app/spike/SpikeMain.kt
+- app/src/desktopMain/kotlin/com/mklhc/app/spike/SpikeSession.kt
 - docs/HARDWARE_SETUP.md
 - radiod/src/Radio.cpp

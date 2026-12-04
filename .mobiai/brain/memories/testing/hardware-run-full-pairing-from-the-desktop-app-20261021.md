@@ -2,7 +2,7 @@
 
 - id: hardware-run-full-pairing-from-the-desktop-app-20261021
 - type: testing_pattern
-- status: active
+- status: deprecated
 - platform: kmp
 - area: session
 - date: 2026-10-21

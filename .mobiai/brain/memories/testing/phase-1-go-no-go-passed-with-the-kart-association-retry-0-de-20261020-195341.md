@@ -6,7 +6,7 @@
 - platform: kmp
 - area: radio
 - date: 2026-10-20
-- verified: 2026-10-20
+- verified: 2026-12-04
 
 ### Result: GO (2026-10-20, Windows dev PC, TP-Link Archer T3U on WinUSB, channel 6)
 - Criterion A met: the kart (70:2c:09:b1:32:67) authenticated and associated with `retry=0` on every attempt (more than 40 association cycles over two runs). AID 1, status 0.
@@ -22,6 +22,8 @@
 - The pairing QR has to be shown by a working renderer: under Gradle on Windows the console QR comes out as `?` (see the bugfix entry of the same date).
 
 ### Files
-- app/src/desktopMain/kotlin/com/mklhc/app/spike/SpikeRunner.kt
+- app/src/desktopMain/kotlin/com/mklhc/app/spike/SpikeMain.kt
+- app/src/desktopMain/kotlin/com/mklhc/app/spike/SpikeSession.kt
+- app/src/desktopMain/kotlin/com/mklhc/app/spike/SpikePairing.kt
 - core/netstack/src/commonMain/kotlin/com/mklhc/core/netstack/NetstackNode.kt
 - docs/HARDWARE_SETUP.md

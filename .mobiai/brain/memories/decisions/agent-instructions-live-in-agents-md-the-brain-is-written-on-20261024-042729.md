@@ -6,7 +6,7 @@
 - platform: kmp
 - area: workflow
 - date: 2026-10-24
-- verified: 2026-10-24
+- verified: 2026-12-04
 
 ### Decision
 How agents work in this repository is written in `AGENTS.md`, for every assistant: MobiAI on every task (Brain read

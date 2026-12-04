@@ -6,7 +6,7 @@
 - platform: kmp
 - area: logging
 - date: 2026-10-23
-- verified: 2026-10-23
+- verified: 2026-12-04
 
 ### Decision
 The desktop app (radio mode) adds a `DesktopLogFile` Kermit writer once the data directory is locked: one file per run, `<data dir>/logs/mklhc-yyyyMMdd-HHmmss.log` (`-2`, `-3` on a clash), the ten newest kept (only regular files named exactly like a log file are pruned, ordered by start time then attempt). `log()` only formats and queues (bounded, 10,000 lines; a full queue drops lines and the file says how many); one daemon thread writes and flushes whenever the queue empties; the first failed write stops the file with one error line; `close()` runs last in the exit stop, bounded by 2 s in all, and `EXIT_STOP_WAIT_MS` includes it. The per-frame `onDataFrame(): data frame decrypted` debug line is gone. `KartSessionRepository.teleopLoop` logs one line per change of the command on the wire, `teleopLoop(): drive command changed -> throttle= steering= brakeLight= cause=input|deadman|notDriving` (cuts at info, input at debug); the repository's logger is a constructor parameter.

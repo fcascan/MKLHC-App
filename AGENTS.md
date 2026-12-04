@@ -55,8 +55,14 @@ pending the author's run:
 
 - `mobiai brain save decision|bugfix|testing --title "..." --area <area> --body "..."` (`--files a,b` for the files
   that matter, `--platform kmp`).
-- **Never hand-edit `memories/*.md`.** When an entry is superseded, save the new one and retire the old with
-  `mobiai brain promote <id> --status deprecated`, naming the replacement in the new body.
+- **Never hand-edit the notes** (one file per note, `.mobiai/brain/memories/<type>/<id>.md`). When an entry is
+  superseded, save the new one with `--supersedes <old id>` (the CLI refuses a note whose title resembles an existing
+  one without it), retire the old with `mobiai brain promote <id> --status deprecated`, and say in the new body what
+  changed.
+- **Stale notes:** `brain context` and `brain review` flag a note with a warning when a file it cites changed after the
+  note's verified date. A changed file does not make a dated record false: check the note's concrete claims against
+  the code, then `mobiai brain verify <id>` (with `--files a,b`, the full new list, when a cited file moved or is gone),
+  or supersede it as above when a claim no longer holds.
 - Workarounds: `--status temporary --review-after YYYY-MM-DD`. When `brain review` surfaces one that is settled,
   `mobiai brain promote <id> --status active|deprecated`, or `mobiai brain bump <id> --review-after YYYY-MM-DD`.
 - Tag knowledge that only holds on a branch with `**Branch:** <branch>` in the body.

@@ -6,7 +6,7 @@
 - platform: kmp
 - area: radio
 - date: 2026-10-20
-- verified: 2026-10-20
+- verified: 2026-12-04
 
 ### Decision
 The development adapter is a TP-Link Archer T3U, USB 2357:012D REV 0210, and it is accepted for the radio spike and Phase 2. The Windows Realtek INF installs it as tplink_RTL8812bu; devourer detects it by REG_SYS_CFG2 chip-id 0x0a as the 8822B die (RtlJaguar2Device, variant C8822B), so RTL8812BU and RTL8822BU name the same silicon here. Run the spike with `--vid 2357 --pid 012d` (its default is 0bda:c812). RTL8811CU (C8821C) is downgraded from low-power option until its unicast retry behavior is bench-checked.

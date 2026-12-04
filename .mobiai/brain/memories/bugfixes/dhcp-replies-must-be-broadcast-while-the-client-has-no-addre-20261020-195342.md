@@ -6,7 +6,7 @@
 - platform: kmp
 - area: radio
 - date: 2026-10-20
-- verified: 2026-10-20
+- verified: 2026-12-04
 
 ### Problem
 On hardware (2026-10-20) the kart associated and sent its DHCP DISCOVER with the broadcast flag clear (flags 0x0000). Following RFC 2131 section 4.1 the server unicast the OFFER to the offered address (169.254.98.66). The kart never sent a REQUEST: it repeated the DISCOVER about ten times, sometimes sent a DECLINE with zero addresses, then deauthenticated and started over. The OFFER was well formed (IP and UDP checksums correct, options 53/54/51/1) and reached the kart as a unicast 802.11 frame.
@@ -17,4 +17,5 @@ Do what BusyBox udhcpd does (OpenKart runs it for the kart): send every reply to
 ### Files
 - core/netstack/src/commonMain/kotlin/com/mklhc/core/netstack/NetstackNode.kt
 - core/netstack/src/commonMain/kotlin/com/mklhc/core/netstack/DhcpServer.kt
-- app/src/desktopMain/kotlin/com/mklhc/app/spike/SpikeRunner.kt
+- core/netstack/src/commonTest/kotlin/com/mklhc/core/netstack/NetstackNodeTest.kt
+- app/src/desktopMain/kotlin/com/mklhc/app/spike/SpikeSession.kt

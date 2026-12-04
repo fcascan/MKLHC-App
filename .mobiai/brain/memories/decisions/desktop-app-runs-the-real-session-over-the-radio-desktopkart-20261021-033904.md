@@ -2,7 +2,7 @@
 
 - id: desktop-app-runs-the-real-session-over-the-radio-desktopkart-20261021-033904
 - type: architecture_decision
-- status: active
+- status: deprecated
 - platform: kmp
 - area: app
 - date: 2026-10-21

@@ -6,7 +6,7 @@
 - platform: kmp
 - area: radio
 - date: 2026-10-21
-- verified: 2026-10-21
+- verified: 2026-12-04
 
 ### Decision
 `RadioAccessPoint` drops an associated station it has not heard from for `RadioOptions.stationInactivityTimeoutMs` (default 20 000 ms, 0 disables): `ApStateMachine.dropStation` forgets it and returns a reason-4 deauthentication (inactivity), which is transmitted best effort, and the station is published as gone exactly like a departure (the network stays served, the inbound queue and the lease are left as for a deauthentication). The orchestrator's departure watch and the spike's lease watcher react to it. And, like hostapd, any to-DS data sent to our BSSID by a station that is not associated is answered with a reason-7 deauthentication (class 3 frame from a non-associated station), at most once per second per sender, so a kart that missed the reason-4 frame, or that still believes it is associated after the app restarted, rejoins instead of being ignored.

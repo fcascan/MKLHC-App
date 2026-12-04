@@ -6,7 +6,7 @@
 - platform: kmp
 - area: cockpit
 - date: 2026-10-23
-- verified: 2026-10-23
+- verified: 2026-12-04
 
 ### Decision
 The shared cockpit screen (commonMain, so also a phone's hardware keyboard) takes the keyboard through `Modifier.keyboardDrive`: W/Up forward, S/Down reverse, A/Left and D/Right steering, Space the brake light; a held key is the full axis (the session applies max-throttle and expo), opposite keys cancel, a key-up is the axis's release callback (release means neutral, the touch controls' contract), only changes are reported (the ViewModel keeps a held command alive). A key-down with Ctrl/Alt/Meta is not driving; a key-up always counts. Safety rule: a key drives only if it went down while the kart was Driving and the cockpit had the focus. Leaving Driving releases the held keys and ignores them until they come up; losing the window or cockpit focus releases everything and ignores EVERY key until it comes up (after the focus returns, the first press of each key does nothing); leaving the composition releases everything. `focusTarget()` rather than `focusable()`, so the full-screen root adds no accessibility semantics.

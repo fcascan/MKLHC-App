@@ -6,7 +6,7 @@
 - platform: kmp
 - area: radio
 - date: 2026-10-20
-- verified: 2026-10-20
+- verified: 2026-12-04
 
 ### Problem
 Running `./gradlew :app:runSpike` in a Windows console (PowerShell 5.1 in the app's Terminal panel), the console QR code printed as `?` characters and could not be scanned; other non-ASCII text was garbled too (an em dash in a devourer log line showed as `u` with an accent). The spike writes UTF-8, but the output passes through the Gradle client, which prints with the Windows ANSI code page (cp1252), where the half-block characters do not exist.

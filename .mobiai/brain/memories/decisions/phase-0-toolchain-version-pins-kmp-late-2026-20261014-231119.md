@@ -2,7 +2,7 @@
 
 - id: phase-0-toolchain-version-pins-kmp-late-2026-20261014-231119
 - type: architecture_decision
-- status: active
+- status: deprecated
 - platform: kmp
 - area: build
 - date: 2026-10-14
